@@ -25,7 +25,7 @@
       "monitorcontrol"
       "fluor"
       "jordanbaird-ice"
-      "tailscale"
+      "tailscale-app"
       "telegram"
       "bitwarden"
       "antigravity"
