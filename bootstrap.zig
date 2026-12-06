@@ -254,7 +254,7 @@ fn deploy(io: Io, allocator: std.mem.Allocator, target_dir: []const u8, flake_na
 
     log("Building and switching configuration...");
     // We use a bash wrapper to ensure ulimit and environment variables are passed through sudo
-    var args_list = std.ArrayListUnmanaged([]const u8){ .items = &.{}, .capacity = 0 };
+    var args_list: std.ArrayListUnmanaged([]const u8) = .empty;
     
     const github_token = environ_map.get("GITHUB_TOKEN");
     const nix_config_arg = if (github_token) |t|
@@ -284,7 +284,7 @@ fn deploy(io: Io, allocator: std.mem.Allocator, target_dir: []const u8, flake_na
     defer allocator.free(cmd);
     
     // Append extra args to the command string
-    var full_cmd = std.ArrayListUnmanaged(u8){ .items = &.{}, .capacity = 0 };
+    var full_cmd: std.ArrayListUnmanaged(u8) = .empty;
     defer full_cmd.deinit(allocator);
     try full_cmd.appendSlice(allocator, cmd);
     for (extra_args) |arg| {
