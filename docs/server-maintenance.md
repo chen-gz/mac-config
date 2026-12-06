@@ -142,7 +142,7 @@
 * **备份目标**：`${HOME}/Google Drive/My Drive/MediaStack-Backups/`
 * **归档格式**：`mediastack-backup-<timestamp>.tar.gz` 及 `mediastack-backup-latest.tar.gz`（不再以散乱目录存放）
 * **定时载体**：launchd 用户代理 `org.nixos.media-backup`（每周日凌晨 03:00 自动执行）。
-* **核心备份脚本**：[`scripts/backup-media.sh`](../scripts/backup-media.sh)
+* **核心备份工具**：[`backup/media.zig`](../backup/media.zig)（编译产物 `zig-out/bin/backup media`）
   * 通过 API 触发 Radarr、Sonarr、Prowlarr 在线配置导出；
   * 包含 SABnzbd `sabnzbd.ini` 配置与 Jellyfin SQLite 在线安全热备（`jellyfin.db` + `config/`）；
   * 自动打包为单一压缩包同步至 Google Drive，并自动保留最近 30 份历史归档。
@@ -164,7 +164,7 @@ backup-all
 * **归档格式**：打包压缩包 `github-backup-<timestamp>.tar.gz` 与 `github-backup-latest.tar.gz`
 * **本地缓存**：`~/.local/share/github-backup/`（用于高速增量拉取 Git Mirror，打包后同步至 Google Drive）
 * **定时载体**：launchd 用户代理 `org.nixos.github-backup`（每周日凌晨 03:05 自动执行）。
-* **核心脚本**：[`scripts/backup-github.sh`](../scripts/backup-github.sh)
+* **核心备份工具**：[`backup/github.zig`](../backup/github.zig)（编译产物 `zig-out/bin/backup github`）
 * **备份范围**：
   * GitHub 账号（`chen-gz`）下所有公开与私有仓库（Git Mirror 裸库镜像，全量保留全部分支、Tag、提交历史）。
   * 账号下全部 Gists 代码片段。

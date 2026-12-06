@@ -49,14 +49,14 @@
       sabnzbd-run = "/Applications/SABnzbd.app/Contents/MacOS/SABnzbd --browser 0";
 
       # Media Stack Database & Config Backup & Restore
-      media-backup = "~/.config/nix-darwin/scripts/backup-media.sh";
-      media-restore = "~/.config/nix-darwin/scripts/restore-media.sh";
+      media-backup = "~/.config/nix-darwin/zig-out/bin/backup media";
+      media-restore = "~/.config/nix-darwin/zig-out/bin/backup restore-media";
 
       # GitHub Mirror Backup
-      github-backup = "~/.config/nix-darwin/scripts/backup-github.sh";
+      github-backup = "~/.config/nix-darwin/zig-out/bin/backup github";
 
       # Unified Full Backup (Media Stack + GitHub)
-      backup-all = "~/.config/nix-darwin/scripts/backup-all.sh";
+      backup-all = "~/.config/nix-darwin/zig-out/bin/backup all";
     };
 
     functions = {

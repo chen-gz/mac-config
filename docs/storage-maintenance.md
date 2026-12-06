@@ -135,7 +135,7 @@
 ### 4.1. 自动化定时备份
 * **执行时间**：每周日凌晨 03:00。
 * **服务载体**：launchd 用户代理 `org.nixos.media-backup`。
-* **备份脚本**：[`scripts/backup-media.sh`](../scripts/backup-media.sh)
+* **备份工具**：[`backup/media.zig`](../backup/media.zig)（编译产物 `zig-out/bin/backup media`）
 * **备份目标**：`${HOME}/Google Drive/My Drive/MediaStack-Backups/`
 * **归档格式**：`mediastack-backup-<timestamp>.tar.gz` 及 `mediastack-backup-latest.tar.gz`
 * **收敛流程（5 步 + 打包）**：
@@ -149,7 +149,7 @@
 ### 4.2. 手动运维指令
 在终端中可直接使用 Fish Shell 内置别名：
 * **立即备份媒体栈**：执行 `media-backup`（生成单一 `.tar.gz` 压缩归档至 Google Drive）
-* **一键恢复媒体栈**：执行 `media-restore`（通过 [`scripts/restore-media.sh`](../scripts/restore-media.sh) 自动解压最新的 `mediastack-backup-latest.tar.gz` 还原配置与数据库）
+* **一键恢复媒体栈**：执行 `media-restore`（通过 [`backup/restore.zig`](../backup/restore.zig) 自动解压最新的 `mediastack-backup-latest.tar.gz` 还原配置与数据库）
 * **一键全量备份**：执行 `backup-all`（顺序执行 `backup-media` 与 `backup-github`，一次性完成媒体与代码容灾）
 
 ### 4.3. GitHub 代码全量自动化镜像备份（云端压缩归档容灾）
@@ -157,7 +157,7 @@
 * **存储位置**：`~/Google Drive/My Drive/GitHub-Backups/`
 * **归档格式**：`github-backup-<timestamp>.tar.gz` 及 `github-backup-latest.tar.gz`
 * **服务载体**：launchd 用户代理 `org.nixos.github-backup`。
-* **备份脚本**：[`scripts/backup-github.sh`](../scripts/backup-github.sh)
+* **备份工具**：[`backup/github.zig`](../backup/github.zig)（编译产物 `zig-out/bin/backup github`）
 * **能耗与存储优化**：
   * 本地增量克隆位于 `~/.local/share/github-backup/`，打包为单一 `.tar.gz` 压缩包上传至 Google Drive。
   * **彻底解除对 `/Volumes/extdisk` 外部机械硬盘的读写依赖**，代码备份不再涉及外部机械盘运转，最大限度保证外部阵列处于 Standby 深度休眠。

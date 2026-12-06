@@ -199,8 +199,8 @@
     media-backup = {
       serviceConfig = {
         ProgramArguments = [
-          "/bin/bash"
-          "/Users/${username}/.config/nix-darwin/scripts/backup-media.sh"
+          "/Users/${username}/.config/nix-darwin/zig-out/bin/backup"
+          "media"
         ];
         StartCalendarInterval = [
           {
@@ -217,8 +217,8 @@
     github-backup = {
       serviceConfig = {
         ProgramArguments = [
-          "/bin/bash"
-          "/Users/${username}/.config/nix-darwin/scripts/backup-github.sh"
+          "/Users/${username}/.config/nix-darwin/zig-out/bin/backup"
+          "github"
         ];
         StartCalendarInterval = [
           {
