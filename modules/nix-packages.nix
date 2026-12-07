@@ -28,7 +28,6 @@ in
       smartmontools
       zig
       zls
-      openssh # 确保使用的是最新的 openssh
       sequoia-sq
       lazyjj
       mdcat
