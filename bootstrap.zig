@@ -230,6 +230,15 @@ fn ensureJujutsu(io: Io, target_dir: []const u8, environ_map: *process.Environ.M
     try run(io, &.{ "jj", "git", "init", "--git-repo", "." }, target_dir, environ_map);
 }
 
+fn sudoCmd(io: Io) []const u8 {
+    if (comptime builtin.os.tag == .linux) {
+        if (std.Io.Dir.accessAbsolute(io, "/run/wrappers/bin/sudo", .{})) |_| {
+            return "/run/wrappers/bin/sudo";
+        } else |_| {}
+    }
+    return "sudo";
+}
+
 fn deploy(io: Io, allocator: std.mem.Allocator, target_dir: []const u8, flake_name: []const u8, extra_args: []const []const u8, environ_map: *process.Environ.Map) !void {
     log("Deploying configuration...");
 
@@ -238,10 +247,10 @@ fn deploy(io: Io, allocator: std.mem.Allocator, target_dir: []const u8, flake_na
 
     if (comptime builtin.os.tag == .linux) {
         if (std.mem.eql(u8, flake_name, "nixos")) {
-            log("Building and switching NixOS configuration...");
+            log("Building and switching NixOS system configuration...");
             var cmd_args: std.ArrayListUnmanaged([]const u8) = .empty;
             defer cmd_args.deinit(allocator);
-            try cmd_args.appendSlice(allocator, &.{ "sudo", "nixos-rebuild", "switch", "--flake", flake_path });
+            try cmd_args.appendSlice(allocator, &.{ sudoCmd(io), "nixos-rebuild", "switch", "--flake", flake_path });
             try cmd_args.appendSlice(allocator, extra_args);
             try run(io, cmd_args.items, null, environ_map);
             return;
@@ -328,6 +337,7 @@ const GlobalOptions = struct {
 
 const Verb = union(enum) {
     update: struct {},
+    @"update-nixos": struct {},
     check: struct {},
     format: struct {},
     clean: struct {},
@@ -346,6 +356,7 @@ fn printHelp() void {
         \\
         \\Commands:
         \\  update          Update flake inputs
+        \\  update-nixos    Update nixpkgs-nixos input and deploy NixOS system
         \\  check           Verify the flake configuration
         \\  format          Format all Nix files
         \\  clean           Garbage collect old generations
@@ -391,13 +402,20 @@ pub fn main(init: std.process.Init) !void {
             ensureGitSshRemote(io, target_dir, environ_map);
             try run(io, &.{ "nix", "flake", "update" }, target_dir, environ_map);
         },
+        .@"update-nixos" => {
+            ensureGitSshRemote(io, target_dir, environ_map);
+            try run(io, &.{ "nix", "flake", "update", "nixpkgs-nixos" }, target_dir, environ_map);
+            try ensureConfig(io, target_dir, environ_map);
+            try ensureJujutsu(io, target_dir, environ_map);
+            try deploy(io, arena, target_dir, "nixos", result.positionals, environ_map);
+        },
         .check => try run(io, &.{ "nix", "flake", "check" }, target_dir, environ_map),
         .format => try run(io, &.{ "nix", "fmt" }, target_dir, environ_map),
         .clean => {
             log("Cleaning user generations...");
             try run(io, &.{ "nix-collect-garbage", "-d" }, null, environ_map);
             log("Cleaning system generations (requires sudo)...");
-            try run(io, &.{ "sudo", "nix-collect-garbage", "-d" }, null, environ_map);
+            try run(io, &.{ sudoCmd(io), "nix-collect-garbage", "-d" }, null, environ_map);
         },
         .help => printHelp(),
         .deploy => {

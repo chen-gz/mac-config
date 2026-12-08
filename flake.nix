@@ -8,8 +8,6 @@
     nix-darwin.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
-    home-manager-nixos.url = "github:nix-community/home-manager/release-25.11";
-    home-manager-nixos.inputs.nixpkgs.follows = "nixpkgs-nixos";
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
   };
 
@@ -20,7 +18,6 @@
       nixpkgs,
       nixpkgs-nixos,
       home-manager,
-      home-manager-nixos,
       nix-homebrew,
       ...
     }:
@@ -35,11 +32,6 @@
       hmLib = nixpkgs.lib.extend (
         l: _: {
           hm = home-manager.lib.hm;
-        }
-      );
-      hmNixosLib = nixpkgs-nixos.lib.extend (
-        l: _: {
-          hm = home-manager-nixos.lib.hm;
         }
       );
     in
@@ -76,6 +68,7 @@
         };
       };
 
+      # NixOS 系统层配置 (独立管理内核、驱动、系统服务等，不耦合用户层)
       nixosConfigurations = {
         "nixos" = nixpkgs-nixos.lib.nixosSystem {
           system = "x86_64-linux";
@@ -86,35 +79,16 @@
           };
           modules = [
             ./hosts/nixos/configuration.nix
-            home-manager-nixos.nixosModules.home-manager
-            {
-              home-manager = {
-                useGlobalPkgs = true;
-                useUserPackages = true;
-                backupFileExtension = "backup";
-                extraSpecialArgs = {
-                  inherit inputs;
-                  hostname = "nixos";
-                  lib = hmNixosLib;
-                  pkgs-unstable = import nixpkgs {
-                    system = "x86_64-linux";
-                    config.allowUnfree = true;
-                  };
-                };
-                users.guangzong = {
-                  imports = [ ./guangzong.nix ];
-                };
-              };
-            }
           ];
         };
       };
 
+      # Linux 用户层配置 (独立 Home Manager，无需 sudo)
       homeConfigurations = {
         "gg-linux" =
           let
             system =
-              if builtins.hasAttr builtins.currentSystem nixpkgs.legacyPackages then
+              if builtins ? currentSystem && builtins.hasAttr builtins.currentSystem nixpkgs.legacyPackages then
                 builtins.currentSystem
               else
                 "x86_64-linux";

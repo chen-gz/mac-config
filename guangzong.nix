@@ -1,12 +1,9 @@
-args@{
+{
   pkgs,
   lib,
-  hostname ? "nixos",
+  hostname ? "gg-linux",
   ...
 }:
-let
-  chameleonPkg = args.pkgs-unstable.sequoia-chameleon-gnupg or pkgs.sequoia-chameleon-gnupg;
-in
 {
   imports = [
     ./modules/home.nix
@@ -22,6 +19,11 @@ in
     gg_update = "~/.config/nix-darwin/zig-out/bin/bootstrap update && ~/.config/nix-darwin/zig-out/bin/bootstrap deploy ${hostname}";
     gg_deploy = "~/.config/nix-darwin/zig-out/bin/bootstrap deploy ${hostname}";
     gg_clean = "~/.config/nix-darwin/zig-out/bin/bootstrap clean";
+  }
+  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+    # NixOS 系统层独立更新命令 (仅更新内核、驱动与系统服务，不动用户层)
+    gg_nixos = "~/.config/nix-darwin/zig-out/bin/bootstrap deploy nixos";
+    gg_nixos_update = "~/.config/nix-darwin/zig-out/bin/bootstrap update-nixos";
   };
 
   # Sequoia/GPG activation
@@ -33,11 +35,11 @@ in
     importGpgKeys = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       GPG_KEY_ID="20AE4BA8FF696FB5E21AE9D0636538D58AF1006D"
       # 使用 Sequoia 的 chameleon 接口替代原生 gpg
-      ($DRY_RUN_CMD ${chameleonPkg}/bin/gpg --list-keys $GPG_KEY_ID >/dev/null 2>&1 ||
-        $DRY_RUN_CMD ${chameleonPkg}/bin/gpg --keyserver hkps://keys.openpgp.org --recv-keys $GPG_KEY_ID) || true
+      ($DRY_RUN_CMD ${pkgs.sequoia-chameleon-gnupg}/bin/gpg --list-keys $GPG_KEY_ID >/dev/null 2>&1 ||
+        $DRY_RUN_CMD ${pkgs.sequoia-chameleon-gnupg}/bin/gpg --keyserver hkps://keys.openpgp.org --recv-keys $GPG_KEY_ID) || true
 
       # Set ultimate trust (Sequoia Chameleon 会尽量兼容这些操作)
-      echo "$GPG_KEY_ID:6:" | $DRY_RUN_CMD ${chameleonPkg}/bin/gpg --import-ownertrust || true
+      echo "$GPG_KEY_ID:6:" | $DRY_RUN_CMD ${pkgs.sequoia-chameleon-gnupg}/bin/gpg --import-ownertrust || true
 
       # 同时也导入原生 gpg 密钥库以建立 YubiKey 等智能卡的硬件密钥存根 (Smartcard/YubiKey stubs)
       ($DRY_RUN_CMD ${pkgs.gnupg}/bin/gpg --list-keys $GPG_KEY_ID >/dev/null 2>&1 ||

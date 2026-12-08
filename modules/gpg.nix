@@ -1,6 +1,5 @@
-args@{ lib, pkgs, ... }:
+{ lib, pkgs, ... }:
 let
-  chameleonPkg = args.pkgs-unstable.sequoia-chameleon-gnupg or pkgs.sequoia-chameleon-gnupg;
   pinentryProgram =
     if pkgs.stdenv.hostPlatform.isDarwin then
       "${pkgs.pinentry_mac}/bin/pinentry-mac"
@@ -15,7 +14,7 @@ in
 
   programs.gpg = {
     enable = true;
-    package = chameleonPkg;
+    package = pkgs.sequoia-chameleon-gnupg;
     settings = {
       keyserver = "hkps://keys.openpgp.org";
     };

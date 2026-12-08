@@ -1,11 +1,8 @@
-args@{
+{
   lib,
   pkgs,
   ...
 }:
-let
-  pkgsUnstable = args.pkgs-unstable or pkgs;
-in
 {
   home.packages =
     with pkgs;
@@ -38,7 +35,7 @@ in
       python3
       lmstudio
       telegram-desktop
-      pkgsUnstable.antigravity-acp
+      antigravity-acp
       waybar
       nerd-fonts.jetbrains-mono
     ];
