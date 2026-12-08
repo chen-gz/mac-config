@@ -33,6 +33,8 @@
     ]
     ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       python3
+      ghostty
+      google-chrome
       lmstudio
       telegram-desktop
       antigravity-acp
