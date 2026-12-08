@@ -7,17 +7,22 @@ const posix = std.posix;
 const Io = std.Io;
 
 const REPO_URL = "https://github.com/chen-gz/mac-config";
+const HTTPS_REPO_URL = "https://github.com/chen-gz/mac-config.git";
 const SSH_REPO_URL = "git@github.com:chen-gz/mac-config.git";
 const DEFAULT_TARGET_DIR = ".config/nix-darwin";
 
-fn ensureGitSshRemote(io: Io, target_dir: []const u8, environ_map: *process.Environ.Map) void {
+fn setGitRemote(io: Io, target_dir: []const u8, url: []const u8, environ_map: *process.Environ.Map) void {
     var child = process.spawn(io, .{
-        .argv = &.{ "git", "-C", target_dir, "remote", "set-url", "origin", SSH_REPO_URL },
+        .argv = &.{ "git", "-C", target_dir, "remote", "set-url", "origin", url },
         .stdout = .ignore,
         .stderr = .ignore,
         .environ_map = environ_map,
     }) catch return;
     _ = child.wait(io) catch {};
+}
+
+fn ensureGitSshRemote(io: Io, target_dir: []const u8, environ_map: *process.Environ.Map) void {
+    setGitRemote(io, target_dir, SSH_REPO_URL, environ_map);
 }
 
 const Color = struct {
@@ -58,6 +63,44 @@ fn run(io: Io, cmd_args: []const []const u8, cwd: ?[]const u8, environ_map: *pro
             return error.CommandFailed;
         },
         else => return error.CommandFailed,
+    }
+}
+
+fn runStatus(io: Io, cmd_args: []const []const u8, cwd: ?[]const u8, environ_map: *process.Environ.Map) bool {
+    if (environ_map.get("NIX_CONFIG") == null) {
+        environ_map.put("NIX_CONFIG", "experimental-features = nix-command flakes") catch {};
+    }
+    environ_map.put("NIXPKGS_ALLOW_UNFREE", "1") catch {};
+
+    var child = process.spawn(io, .{
+        .argv = cmd_args,
+        .cwd = if (cwd) |c| .{ .path = c } else .inherit,
+        .stdout = .ignore,
+        .stderr = .ignore,
+        .environ_map = environ_map,
+    }) catch return false;
+
+    const term = child.wait(io) catch return false;
+    return term == .exited and term.exited == 0;
+}
+
+fn hasTool(io: Io, name: []const u8) bool {
+    var child = process.spawn(io, .{
+        .argv = &.{ "which", name },
+        .stdout = .ignore,
+        .stderr = .ignore,
+    }) catch return false;
+    const term = child.wait(io) catch return false;
+    return term == .exited and term.exited == 0;
+}
+
+fn pathExists(io: Io, allocator: std.mem.Allocator, base: []const u8, rel: []const u8) bool {
+    const full = std.fs.path.join(allocator, &.{ base, rel }) catch return false;
+    defer allocator.free(full);
+    if (std.Io.Dir.accessAbsolute(io, full, .{})) |_| {
+        return true;
+    } else |_| {
+        return false;
     }
 }
 
@@ -230,6 +273,32 @@ fn ensureJujutsu(io: Io, target_dir: []const u8, environ_map: *process.Environ.M
     try run(io, &.{ "jj", "git", "init", "--git-repo", "." }, target_dir, environ_map);
 }
 
+fn pullFromRemote(io: Io, allocator: std.mem.Allocator, target_dir: []const u8, environ_map: *process.Environ.Map) !void {
+    if (pathExists(io, allocator, target_dir, ".jj") and hasTool(io, "jj")) {
+        log("Pulling latest configuration from GitHub via Jujutsu (jj)...");
+        ensureGitSshRemote(io, target_dir, environ_map);
+        if (!runStatus(io, &.{ "jj", "git", "fetch" }, target_dir, environ_map)) {
+            log("SSH fetch failed, falling back to HTTPS...");
+            setGitRemote(io, target_dir, HTTPS_REPO_URL, environ_map);
+            defer ensureGitSshRemote(io, target_dir, environ_map);
+            try run(io, &.{ "jj", "git", "fetch" }, target_dir, environ_map);
+        }
+        try run(io, &.{ "jj", "rebase", "-d", "main@origin" }, target_dir, environ_map);
+    } else if (pathExists(io, allocator, target_dir, ".git") and hasTool(io, "git")) {
+        log("Pulling latest configuration from GitHub via Git...");
+        ensureGitSshRemote(io, target_dir, environ_map);
+        if (!runStatus(io, &.{ "git", "-C", target_dir, "pull", "--rebase", "--autostash", "origin", "main" }, null, environ_map)) {
+            log("SSH pull failed, falling back to HTTPS...");
+            try run(io, &.{ "git", "-C", target_dir, "pull", "--rebase", "--autostash", HTTPS_REPO_URL, "main" }, null, environ_map);
+        }
+    }
+
+    if (pathExists(io, allocator, target_dir, "build.zig") and hasTool(io, "zig")) {
+        log("Ensuring bootstrap helper is up to date...");
+        try run(io, &.{ "zig", "build" }, target_dir, environ_map);
+    }
+}
+
 fn sudoCmd(io: Io) []const u8 {
     if (comptime builtin.os.tag == .linux) {
         if (std.Io.Dir.accessAbsolute(io, "/run/wrappers/bin/sudo", .{})) |_| {
@@ -336,6 +405,7 @@ const GlobalOptions = struct {
 };
 
 const Verb = union(enum) {
+    pull: struct {},
     update: struct {},
     @"update-nixos": struct {},
     check: struct {},
@@ -355,8 +425,9 @@ fn printHelp() void {
         \\Usage: bootstrap [command|config]
         \\
         \\Commands:
-        \\  update          Update flake inputs
-        \\  update-nixos    Update nixpkgs-nixos input and deploy NixOS system
+        \\  pull            Pull latest config from GitHub and rebuild bootstrap
+        \\  update          Pull latest config from GitHub and update flake inputs
+        \\  update-nixos    Pull latest config, update nixpkgs-nixos, and deploy NixOS system
         \\  check           Verify the flake configuration
         \\  format          Format all Nix files
         \\  clean           Garbage collect old generations
@@ -398,15 +469,22 @@ pub fn main(init: std.process.Init) !void {
     };
 
     switch (verb) {
+        .pull => {
+            try ensureConfig(io, target_dir, environ_map);
+            try ensureJujutsu(io, target_dir, environ_map);
+            try pullFromRemote(io, arena, target_dir, environ_map);
+        },
         .update => {
-            ensureGitSshRemote(io, target_dir, environ_map);
+            try ensureConfig(io, target_dir, environ_map);
+            try ensureJujutsu(io, target_dir, environ_map);
+            try pullFromRemote(io, arena, target_dir, environ_map);
             try run(io, &.{ "nix", "flake", "update" }, target_dir, environ_map);
         },
         .@"update-nixos" => {
-            ensureGitSshRemote(io, target_dir, environ_map);
-            try run(io, &.{ "nix", "flake", "update", "nixpkgs-nixos" }, target_dir, environ_map);
             try ensureConfig(io, target_dir, environ_map);
             try ensureJujutsu(io, target_dir, environ_map);
+            try pullFromRemote(io, arena, target_dir, environ_map);
+            try run(io, &.{ "nix", "flake", "update", "nixpkgs-nixos" }, target_dir, environ_map);
             try deploy(io, arena, target_dir, "nixos", result.positionals, environ_map);
         },
         .check => try run(io, &.{ "nix", "flake", "check" }, target_dir, environ_map),
