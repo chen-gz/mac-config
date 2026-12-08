@@ -1,4 +1,5 @@
 const std = @import("std");
+const builtin = @import("builtin");
 const args = @import("args");
 const process = std.process;
 const fs = std.fs;
@@ -127,8 +128,8 @@ fn getTargetDir(io: Io, allocator: std.mem.Allocator, environ_map: *process.Envi
 }
 
 fn installNix(io: Io, environ_map: *process.Environ.Map) !void {
-    // Check Xcode tools
-    {
+    if (comptime builtin.os.tag == .macos) {
+        // Check Xcode tools (macOS only)
         var child = process.spawn(io, .{
             .argv = &.{ "xcode-select", "-p" },
             .stdout = .ignore,
@@ -231,8 +232,31 @@ fn ensureJujutsu(io: Io, target_dir: []const u8, environ_map: *process.Environ.M
 
 fn deploy(io: Io, allocator: std.mem.Allocator, target_dir: []const u8, flake_name: []const u8, extra_args: []const []const u8, environ_map: *process.Environ.Map) !void {
     log("Deploying configuration...");
-    
-    // Ensure synthetic.conf
+
+    const flake_path = try std.fmt.allocPrint(allocator, "path:{s}#{s}", .{ target_dir, flake_name });
+    defer allocator.free(flake_path);
+
+    if (comptime builtin.os.tag == .linux) {
+        if (std.mem.eql(u8, flake_name, "nixos")) {
+            log("Building and switching NixOS configuration...");
+            var cmd_args: std.ArrayListUnmanaged([]const u8) = .empty;
+            defer cmd_args.deinit(allocator);
+            try cmd_args.appendSlice(allocator, &.{ "sudo", "nixos-rebuild", "switch", "--flake", flake_path });
+            try cmd_args.appendSlice(allocator, extra_args);
+            try run(io, cmd_args.items, null, environ_map);
+            return;
+        }
+
+        log("Building and switching Home Manager configuration...");
+        var cmd_args: std.ArrayListUnmanaged([]const u8) = .empty;
+        defer cmd_args.deinit(allocator);
+        try cmd_args.appendSlice(allocator, &.{ "nix", "run", "github:nix-community/home-manager", "--", "switch", "-b", "backup", "--impure", "--flake", flake_path });
+        try cmd_args.appendSlice(allocator, extra_args);
+        try run(io, cmd_args.items, null, environ_map);
+        return;
+    }
+
+    // macOS: Ensure synthetic.conf
     {
         var child = try process.spawn(io, .{
             .argv = &.{ "ls", "/etc/synthetic.conf" },
@@ -248,9 +272,6 @@ fn deploy(io: Io, allocator: std.mem.Allocator, target_dir: []const u8, flake_na
             else => {},
         }
     }
-
-    const flake_path = try std.fmt.allocPrint(allocator, "path:{s}#{s}", .{ target_dir, flake_name });
-    defer allocator.free(flake_path);
 
     log("Building and switching configuration...");
     // We use a bash wrapper to ensure ulimit and environment variables are passed through sudo
@@ -315,6 +336,8 @@ const Verb = union(enum) {
     // Allow bootstrap directly via config names as subcommands
     @"gg-mac-mini": struct {},
     @"gg-mac-air": struct {},
+    nixos: struct {},
+    @"gg-linux": struct {},
 };
 
 fn printHelp() void {
@@ -332,6 +355,8 @@ fn printHelp() void {
         \\Configs (as subcommands):
         \\  gg-mac-mini     Full bootstrap for guangzong-mac-mini
         \\  gg-mac-air      Full bootstrap for guangzong-mac-air
+        \\  nixos           Full bootstrap for NixOS desktop
+        \\  gg-linux        Standalone Home Manager for Linux
         \\
     , .{});
 }
@@ -396,6 +421,19 @@ pub fn main(init: std.process.Init) !void {
             try ensureConfig(io, target_dir, environ_map);
             try ensureJujutsu(io, target_dir, environ_map);
             try deploy(io, arena, target_dir, "gg-mac-air", result.positionals, environ_map);
+            success("Setup complete! Please restart your shell.");
+        },
+        .nixos => {
+            try ensureConfig(io, target_dir, environ_map);
+            try ensureJujutsu(io, target_dir, environ_map);
+            try deploy(io, arena, target_dir, "nixos", result.positionals, environ_map);
+            success("Setup complete! Please restart your shell.");
+        },
+        .@"gg-linux" => {
+            try installNix(io, environ_map);
+            try ensureConfig(io, target_dir, environ_map);
+            try ensureJujutsu(io, target_dir, environ_map);
+            try deploy(io, arena, target_dir, "gg-linux", result.positionals, environ_map);
             success("Setup complete! Please restart your shell.");
         },
 

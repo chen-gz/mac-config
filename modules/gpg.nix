@@ -1,4 +1,12 @@
-{ pkgs, ... }:
+args@{ lib, pkgs, ... }:
+let
+  chameleonPkg = args.pkgs-unstable.sequoia-chameleon-gnupg or pkgs.sequoia-chameleon-gnupg;
+  pinentryProgram =
+    if pkgs.stdenv.hostPlatform.isDarwin then
+      "${pkgs.pinentry_mac}/bin/pinentry-mac"
+    else
+      "${pkgs.pinentry-curses}/bin/pinentry-curses";
+in
 {
   # Sequoia-PGP 替代方案说明：
   # 我们安装了 sequoia-chameleon-gnupg 以提供 gpg 接口的 Rust 实现。
@@ -7,7 +15,7 @@
 
   programs.gpg = {
     enable = true;
-    package = pkgs.sequoia-chameleon-gnupg;
+    package = chameleonPkg;
     settings = {
       keyserver = "hkps://keys.openpgp.org";
     };
@@ -28,7 +36,7 @@
   home.file = {
     ".gnupg/gpg-agent.conf".text = ''
       enable-ssh-support
-      pinentry-program ${pkgs.pinentry_mac}/bin/pinentry-mac
+      pinentry-program ${pinentryProgram}
       default-cache-ttl 259200
       max-cache-ttl 259200
       default-cache-ttl-ssh 259200
@@ -37,6 +45,8 @@
       allow-preset-passphrase
       no-grab
     '';
+  }
+  // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     ".gnupg/scdaemon.conf".text = ''
       # Use macOS native smartcard services
       disable-ccid

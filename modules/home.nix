@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ ... }:
 {
   imports = [
     ./fish.nix
@@ -12,6 +12,8 @@
     ./nix-packages.nix
     ./vscode.nix
     ./zed.nix
+    ./linux/hyprland.nix
+    ./linux/waybar.nix
   ];
 
   home.stateVersion = "25.11";

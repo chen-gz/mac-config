@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
   programs.eza = {
     enable = true;
@@ -30,8 +30,9 @@
       hexdump = "hexyl";
       gpgrestart = "gpg-connect-agent reloadagent /bye && ssh-add -D";
       dcgen = "devenv eval devcontainer.settings | jq '\"devcontainer.settings\"' > .devcontainer.json";
-
-      # Media Stack Services Control
+    }
+    // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+      # Media Stack Services Control (macOS LaunchAgents)
       radarr-start = "launchctl bootstrap gui/(id -u) ~/Library/LaunchAgents/org.nixos.radarr.plist";
       radarr-stop = "launchctl bootout gui/(id -u) ~/Library/LaunchAgents/org.nixos.radarr.plist";
       sonarr-start = "launchctl bootstrap gui/(id -u) ~/Library/LaunchAgents/org.nixos.sonarr.plist";
@@ -59,6 +60,22 @@
     };
 
     functions = {
+      gpgimport = ''
+        ${pkgs.gnupg}/bin/gpg --card-status; or return 1
+        set -l decrypted (${pkgs.gnupg}/bin/gpg -d ~/.config/nix-darwin/keys/gpg_subkeys.gpg | string collect)
+        if test $pipestatus[1] -ne 0; or test -z "$decrypted"
+          echo "Failed to decrypt gpg_subkeys.gpg" >&2
+          return 1
+        end
+        rm -f ~/.gnupg/private-keys-v1.d/*.key
+        printf '%s\n' "$decrypted" | ${pkgs.gnupg}/bin/gpg --import
+        printf '%s\n' "$decrypted" | ${pkgs.sequoia-sq}/bin/sq key import
+        if not grep -qxF "0CD70746D39E7EB768809F7FC52156029E11FD1A" ~/.gnupg/sshcontrol 2>/dev/null
+          echo "0CD70746D39E7EB768809F7FC52156029E11FD1A" >> ~/.gnupg/sshcontrol
+        end
+        ${pkgs.gnupg}/bin/gpg-connect-agent reloadagent /bye
+      '';
+
       y = ''
         set tmp (mktemp -t "yazi-cwd.XXXXXX")
         yazi $argv --cwd-file="$tmp"
@@ -76,29 +93,33 @@
       fish_add_path ~/.local/bin
       fish_add_path ~/.cargo/bin
       fish_add_path ~/.elan/bin
-      # 确保 Nix 系统路径在 PATH 中 (防止 Unknown command 报错)
-      if test -d /run/current-system/sw/bin
-          fish_add_path --prepend --global /run/current-system/sw/bin
-      end
+      ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+        # macOS (nix-darwin) 下需要把 Nix 系统路径前置；Linux (NixOS) 不可前置，否则会覆盖 /run/wrappers/bin/sudo
+        if test -d /run/current-system/sw/bin
+            fish_add_path --prepend --global /run/current-system/sw/bin
+        end
 
-      # Homebrew setup
-      if test -d /opt/homebrew/bin
-          eval (/opt/homebrew/bin/brew shellenv)
-      else if test -d /usr/local/bin
-          eval (/usr/local/bin/brew shellenv)
-      end
+        # Homebrew setup
+        if test -d /opt/homebrew/bin
+            eval (/opt/homebrew/bin/brew shellenv)
+        else if test -d /usr/local/bin
+            eval (/usr/local/bin/brew shellenv)
+        end
+      ''}
       set -x GPG_TTY (tty)
-      if test -n "$SSH_CONNECTION"
-          # We are on the remote host via SSH: use the forwarded fixed socket path
+      if test -n "$SSH_CONNECTION" -a -S ~/.gnupg/S.gpg-agent.ssh.forward
+          # We are on the remote host via GPG agent SSH forwarding
           set -x SSH_AUTH_SOCK ~/.gnupg/S.gpg-agent.ssh.forward
-      else
-          # Local Mac
+      else if test -z "$SSH_AUTH_SOCK"
+          # Local host without an existing SSH agent
           set -x SSH_AUTH_SOCK (gpgconf --list-dirs agent-ssh-socket)
       end
 
       pay-respects fish | source
 
-      source ~/.orbstack/shell/init2.fish 2>/dev/null || :
+      ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
+        source ~/.orbstack/shell/init2.fish 2>/dev/null || :
+      ''}
     '';
   };
 }
