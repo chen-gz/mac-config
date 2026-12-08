@@ -68,7 +68,7 @@
 
   system.defaults = {
     dock.autohide = true;
-    dock.orientation = lib.mkDefault "bottom";
+    dock.orientation = "left";
     dock.show-recents = false;
     dock.persistent-apps = [
       "/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app"

@@ -1,5 +1,9 @@
-{ inputs, username, ... }:
-
+{
+  inputs,
+  username,
+  hostname,
+  ...
+}:
 {
   imports = [
     ./system.nix
@@ -20,6 +24,11 @@
     useGlobalPkgs = true;
     useUserPackages = true;
     backupFileExtension = "backup";
-    extraSpecialArgs = { inherit inputs username; };
+    extraSpecialArgs = {
+      inherit inputs username hostname;
+    };
+    users."${username}" = {
+      imports = [ ../guangzong.nix ];
+    };
   };
 }

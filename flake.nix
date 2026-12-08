@@ -59,7 +59,6 @@
           modules = [
             ./modules/darwin.nix
             ./modules/media.nix
-            ./guangzong.nix
           ];
         };
 
@@ -73,7 +72,6 @@
           };
           modules = [
             ./modules/darwin.nix
-            ./guangzong.nix
           ];
         };
       };
@@ -104,7 +102,7 @@
                   };
                 };
                 users.guangzong = {
-                  imports = [ ./modules/users/guangzong.nix ];
+                  imports = [ ./guangzong.nix ];
                 };
               };
             }
@@ -133,7 +131,7 @@
               lib = hmLib;
             };
             modules = [
-              ./modules/users/guangzong.nix
+              ./guangzong.nix
               {
                 home = {
                   username = "guangzong";
