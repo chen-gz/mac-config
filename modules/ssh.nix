@@ -20,14 +20,19 @@
       };
     }
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-      # 从 macOS 连接 NixOS 时自动转发 SSH Agent 与受限 GPG extra socket，Linux 端无需保存任何软件私钥
+      # 在连接 NixOS 并绑定 RemoteForward 前，先幂等拉起 Mac 的 gpg-agent 以确保 S.gpg-agent.extra 存在
+      ensureMacGpgAgent = lib.hm.dag.entryBefore [ "nixos" ] {
+        header = "Match originalhost nixos exec \"${pkgs.gnupg}/bin/gpgconf --launch gpg-agent\"";
+        RemoteForward = [
+          "/run/user/1000/gnupg/S.gpg-agent ${config.home.homeDirectory}/.gnupg/S.gpg-agent.extra"
+        ];
+      };
+
+      # 从 macOS 连接 NixOS 时自动转发 SSH Agent，Linux 端无需保存任何软件私钥
       "nixos" = {
         HostName = "10.0.0.93";
         User = "guangzong";
         ForwardAgent = true;
-        RemoteForward = [
-          "/run/user/1000/gnupg/S.gpg-agent ${config.home.homeDirectory}/.gnupg/S.gpg-agent.extra"
-        ];
       };
     };
   };

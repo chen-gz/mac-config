@@ -111,6 +111,9 @@
         else if test -d /usr/local/bin
             eval (/usr/local/bin/brew shellenv)
         end
+
+        # 确保打开终端时 Mac gpg-agent 已就绪（生成 S.gpg-agent.extra / S.gpg-agent.ssh）
+        ${pkgs.gnupg}/bin/gpgconf --launch gpg-agent >/dev/null 2>&1; or true
       ''}
       set -x GPG_TTY (tty)
       if test -n "$SSH_CONNECTION" -a -S ~/.gnupg/S.gpg-agent.ssh.forward
