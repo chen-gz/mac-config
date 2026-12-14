@@ -17,7 +17,7 @@
         ui = "auto";
       };
       gpg = {
-        program = "${pkgs.sequoia-chameleon-gnupg}/bin/gpg";
+        program = "${pkgs.gnupg}/bin/gpg";
       };
     };
   };

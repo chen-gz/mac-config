@@ -1,36 +1,247 @@
 { lib, pkgs, ... }:
 let
+  # macOS 上包装 pinentry-mac：仅在未发生错误、非修改 PIN/PUK 且明确匹配本机 YubiKey (22678265) 时，
+  # 尝试从 macOS 登录钥匙串读取 PIN；其余场景或出错重试时立即回退到 pinentry-mac 图形弹窗。
+  darwinPinentry = pkgs.writeScriptBin "pinentry-yubikey" ''
+    #!${pkgs.python3}/bin/python3
+    import os
+    import re
+    import subprocess
+    import sys
+
+    FALLBACK = "${pkgs.pinentry_mac}/bin/pinentry-mac"
+    SERVICE = "yubikey-openpgp-pin"
+    SERIAL = "22678265"
+
+
+    def send(line: str) -> None:
+        sys.stdout.write(line + "\n")
+        sys.stdout.flush()
+
+
+    def assuan_escape(val: str) -> str:
+        return val.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+    def assuan_unescape(val: str) -> str:
+        return re.sub(r"%([0-9A-Fa-f]{2})", lambda m: chr(int(m.group(1), 16)), val)
+
+
+    def read_keychain_pin() -> str | None:
+        try:
+            res = subprocess.run(
+                [
+                    "/usr/bin/security",
+                    "find-generic-password",
+                    "-s",
+                    SERVICE,
+                    "-a",
+                    SERIAL,
+                    "-w",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                check=False,
+            )
+        except Exception:
+            return None
+        if res.returncode != 0:
+            return None
+        pin = res.stdout.rstrip("\r\n")
+        return pin if pin else None
+
+
+    def should_autofill(desc: str, has_error: bool, has_repeat: bool) -> bool:
+        if has_error or has_repeat:
+            return False
+        plain = assuan_unescape(desc)
+        lower = plain.lower()
+        if any(bad in lower for bad in ("puk", "new pin", "reset code", "passphrase")):
+            return False
+        norm = plain.replace(" ", "").replace("_", "")
+        if SERIAL in norm:
+            return True
+        if re.search(r"(?:number|serial)\s*:", lower):
+            return False
+        return "pin" in lower
+
+
+    def relay_response(proc: subprocess.Popen) -> str:
+        while True:
+            line = proc.stdout.readline()
+            if not line:
+                return "ERR 83886179 EOF"
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            stripped = line.rstrip("\r\n")
+            if (
+                stripped == "OK"
+                or stripped.startswith("OK ")
+                or stripped == "ERR"
+                or stripped.startswith("ERR ")
+            ):
+                return stripped
+
+
+    def spawn_fallback(options: list[str], prompt_cmds: list[str]) -> subprocess.Popen:
+        proc = subprocess.Popen(
+            [FALLBACK, *sys.argv[1:]],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+            bufsize=1,
+        )
+        greeting = proc.stdout.readline()
+        if not greeting:
+            raise RuntimeError("pinentry-mac failed to start")
+        for cmd in [*options, *prompt_cmds]:
+            proc.stdin.write(cmd + "\n")
+            proc.stdin.flush()
+            while True:
+                resp = proc.stdout.readline()
+                if not resp:
+                    break
+                s = resp.rstrip("\r\n")
+                if s == "OK" or s.startswith("OK ") or s == "ERR" or s.startswith("ERR "):
+                    break
+        return proc
+
+
+    def main() -> int:
+        send("OK Pleased to meet you")
+        options: list[str] = []
+        prompt_cmds: list[str] = []
+        desc = ""
+        has_error = False
+        has_repeat = False
+        fallback: subprocess.Popen | None = None
+
+        for raw in sys.stdin:
+            line = raw.rstrip("\r\n")
+            if not line or line.startswith("#"):
+                continue
+            if fallback is not None:
+                fallback.stdin.write(line + "\n")
+                fallback.stdin.flush()
+                relay_response(fallback)
+                if line.upper() == "BYE":
+                    break
+                continue
+
+            cmd = line.split(" ", 1)[0].upper()
+            arg = line.split(" ", 1)[1] if " " in line else ""
+
+            if cmd == "BYE":
+                send("OK closing connection")
+                break
+            if cmd == "NOP":
+                send("OK")
+            elif cmd == "RESET":
+                prompt_cmds.clear()
+                desc = ""
+                has_error = False
+                has_repeat = False
+                send("OK")
+            elif cmd == "OPTION":
+                options.append(line)
+                send("OK")
+            elif cmd in {
+                "SETDESC",
+                "SETPROMPT",
+                "SETTITLE",
+                "SETKEYINFO",
+                "SETOK",
+                "SETCANCEL",
+                "SETNOTOK",
+                "SETQUALITYBAR",
+                "SETQUALITYBAR_TT",
+                "SETGENPIN",
+                "SETGENPIN_TT",
+                "SETTIMEOUT",
+                "SETERROR",
+                "SETREPEAT",
+                "SETREPEATERROR",
+                "SETREPEATOK",
+            }:
+                prompt_cmds.append(line)
+                if cmd == "SETDESC":
+                    desc = arg
+                elif cmd == "SETERROR":
+                    has_error = True
+                elif cmd in {"SETREPEAT", "SETREPEATERROR"}:
+                    has_repeat = True
+                send("OK")
+            elif cmd == "GETPIN":
+                pin = read_keychain_pin() if should_autofill(desc, has_error, has_repeat) else None
+                if pin is not None:
+                    send("D " + assuan_escape(pin))
+                    send("OK")
+                    prompt_cmds.clear()
+                    desc = ""
+                    has_error = False
+                    has_repeat = False
+                else:
+                    fallback = spawn_fallback(options, prompt_cmds)
+                    fallback.stdin.write(line + "\n")
+                    fallback.stdin.flush()
+                    relay_response(fallback)
+                    prompt_cmds.clear()
+                    desc = ""
+                    has_error = False
+                    has_repeat = False
+            elif cmd == "GETINFO":
+                info = arg.strip().lower()
+                if info == "pid":
+                    send(f"D {os.getpid()}")
+                    send("OK")
+                elif info == "version":
+                    send("D 1.1.1")
+                    send("OK")
+                elif info == "flavor":
+                    send("D mac")
+                    send("OK")
+                elif info == "ttyinfo":
+                    send(f"D - - - - {os.getuid()}/{os.getgid()} 0")
+                    send("OK")
+                else:
+                    send("ERR 83886360 IPC parameter error <Pinentry>")
+            else:
+                fallback = spawn_fallback(options, prompt_cmds)
+                fallback.stdin.write(line + "\n")
+                fallback.stdin.flush()
+                relay_response(fallback)
+                prompt_cmds.clear()
+                desc = ""
+                has_error = False
+                has_repeat = False
+
+        if fallback is not None:
+            fallback.wait()
+        return 0
+
+
+    if __name__ == "__main__":
+        raise SystemExit(main())
+  '';
+
   pinentryProgram =
     if pkgs.stdenv.hostPlatform.isDarwin then
-      "${pkgs.pinentry_mac}/bin/pinentry-mac"
+      "${darwinPinentry}/bin/pinentry-yubikey"
     else
       "${pkgs.pinentry-curses}/bin/pinentry-curses";
 in
 {
-  # Sequoia-PGP 替代方案说明：
-  # 我们安装了 sequoia-chameleon-gnupg 以提供 gpg 接口的 Rust 实现。
-  # Git 已配置为使用 gpg-sq 进行签名。
-  # 对于 SSH Agent，由于 Sequoia 尚未提供成熟的独立 Agent，我们继续沿用 GnuPG 的 gpg-agent 作为后端。
+  # 原生 GnuPG + YubiKey 配置：
+  # 使用 pkgs.gnupg 直接管理 OpenPGP 智能卡 (scdaemon) 与 gpg-agent SSH 支持。
 
   programs.gpg = {
     enable = true;
-    package = pkgs.sequoia-chameleon-gnupg;
+    package = pkgs.gnupg;
     settings = {
       keyserver = "hkps://keys.openpgp.org";
     };
   };
-
-  home.packages = [
-    # GnuPG agent tools (gpg-agent, gpg-connect-agent, etc.) to support sequoia-chameleon-gnupg
-    (pkgs.runCommand "gnupg-agent-tools" { } ''
-      mkdir -p $out/bin
-      for f in gpg-agent gpg-connect-agent gpg-preset-passphrase gpg-card dirmngr; do
-        if [ -e "${pkgs.gnupg}/bin/$f" ]; then
-          ln -s "${pkgs.gnupg}/bin/$f" $out/bin/$f
-        fi
-      done
-    '')
-  ];
 
   home.file = {
     ".gnupg/gpg-agent.conf".text = ''

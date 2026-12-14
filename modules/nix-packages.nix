@@ -25,7 +25,6 @@
       smartmontools
       zig
       zls
-      sequoia-sq
       lazyjj
       mdcat
       elan

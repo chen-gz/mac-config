@@ -55,6 +55,10 @@
 
       # Unified Full Backup (Media Stack + GitHub)
       backup-all = "~/.config/nix-darwin/zig-out/bin/backup all";
+
+      # 将当前 YubiKey (22678265) 的 OpenPGP PIN 交互式写入/清除 macOS 登录钥匙串
+      yubikey-pin-save = "/usr/bin/security add-generic-password -U -s yubikey-openpgp-pin -a 22678265 -w";
+      yubikey-pin-clear = "/usr/bin/security delete-generic-password -s yubikey-openpgp-pin -a 22678265";
     };
 
     functions = {
@@ -76,16 +80,14 @@
       '';
     }
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
-      gpgimport = ''
-        ${pkgs.gnupg}/bin/gpg --card-status; or return 1
-        set -l decrypted (${pkgs.gnupg}/bin/gpg -d ~/.config/nix-darwin/keys/gpg_subkeys.gpg | string collect)
-        if test $pipestatus[1] -ne 0; or test -z "$decrypted"
-          echo "Failed to decrypt gpg_subkeys.gpg" >&2
+      gpgstub = ''
+        if test -n "$SSH_CONNECTION"
+          echo "Skipping local YubiKey stub reset inside forwarded SSH session" >&2
           return 1
         end
+        ${pkgs.gnupg}/bin/gpg --card-status >/dev/null; or return 1
         rm -f ~/.gnupg/private-keys-v1.d/*.key
-        printf '%s\n' "$decrypted" | ${pkgs.gnupg}/bin/gpg --import
-        printf '%s\n' "$decrypted" | ${pkgs.sequoia-sq}/bin/sq key import
+        ${pkgs.gnupg}/bin/gpg --card-status
         ${pkgs.gnupg}/bin/gpg-connect-agent reloadagent /bye
       '';
     };

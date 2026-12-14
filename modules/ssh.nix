@@ -34,6 +34,13 @@
         User = "guangzong";
         ForwardAgent = true;
       };
+
+      # 从 macOS 连接本地 Mac mini (有线网卡，gg-mac-mini)
+      "mini" = {
+        HostName = "10.0.0.107";
+        User = "guangzong";
+        ForwardAgent = true;
+      };
     };
   };
 
