@@ -29,7 +29,6 @@
       "telegram"
       "bitwarden"
       "antigravity"
-      "antigravity-cli"
       "chatgpt"
       "obs"
       "signal"

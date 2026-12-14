@@ -64,7 +64,6 @@ For a complete and detailed list of preset shortcuts, see [keyboard.md](keyboard
 - **Helix Editor**: Press `jj` or `jk` in insert mode to return to normal mode; `q` in normal mode quits.
 - **Fish Shell**: Highly productive aliases like `vi` (`hx`), `lg` (`lazygit`), `lj` (`lazyjj`), and a smart directory navigator `y` (`yazi`).
 - **Fish & FZF Helpers**: Use `Alt + c` to search/cd into subdirectories, `Alt + l` to list directory contents, and `Alt + d` to delete the next word or list history.
-- **Antigravity CLI**: Preset keybindings for AI coding workspace management, including `Ctrl + k` (approve subagent) and `Ctrl + o` (toggle trajectory panel).
 
 ## Repository Structure & Package Management
 

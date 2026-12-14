@@ -1,6 +1,6 @@
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
-  programs.vscode = {
+  programs.vscode = lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
     enable = true;
     package =
       (pkgs.runCommand "vscode-1.0.0" {

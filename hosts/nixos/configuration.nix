@@ -156,6 +156,10 @@
     mako
     hyprlock
     hyprpolkitagent
+    kdePackages.dolphin
+    brightnessctl
+    playerctl
+    pavucontrol
   ];
 
   # Smartcard / YubiKey support

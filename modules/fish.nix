@@ -13,8 +13,6 @@
       ls = "eza --icons --git";
       # lst = "eza --icons --git --tree";
       cat = "bat";
-      G = "agy";
-      gemini = "agy";
       vi = "hx";
       lg = "lazygit";
       lj = "lazyjj";
@@ -119,15 +117,17 @@
       if test -n "$SSH_CONNECTION" -a -S ~/.gnupg/S.gpg-agent.ssh.forward
           # We are on the remote host via GPG agent SSH forwarding
           set -x SSH_AUTH_SOCK ~/.gnupg/S.gpg-agent.ssh.forward
-      else if test -z "$SSH_AUTH_SOCK"
-          # Local host without an existing SSH agent
-          set -x SSH_AUTH_SOCK (gpgconf --list-dirs agent-ssh-socket)
+      else if test -z "$SSH_CONNECTION"; or test -z "$SSH_AUTH_SOCK"
+          # Local host (override macOS launchd ssh-agent) or remote without a forwarded agent
+          set -x SSH_AUTH_SOCK (${pkgs.gnupg}/bin/gpgconf --list-dirs agent-ssh-socket)
       end
 
       pay-respects fish | source
 
       ${lib.optionalString pkgs.stdenv.hostPlatform.isDarwin ''
-        source ~/.orbstack/shell/init2.fish 2>/dev/null || :
+        if test -f ~/.orbstack/shell/init2.fish
+            source ~/.orbstack/shell/init2.fish
+        end
       ''}
     '';
   };
