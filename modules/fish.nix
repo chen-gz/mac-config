@@ -28,7 +28,8 @@
       df = "duf";
       du = "dust";
       hexdump = "hexyl";
-      gpgrestart = "gpg-connect-agent reloadagent /bye && ssh-add -D";
+      gpgcard = "${pkgs.gnupg}/bin/gpg --card-status";
+      gpgrestart = "if test -z \"$SSH_CONNECTION\"; gpg-connect-agent reloadagent /bye; else; echo 'Skipping local gpg-agent reload inside forwarded SSH session'; end";
       dcgen = "devenv eval devcontainer.settings | jq '\"devcontainer.settings\"' > .devcontainer.json";
     }
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
@@ -60,6 +61,16 @@
     };
 
     functions = {
+      y = ''
+        set tmp (mktemp -t "yazi-cwd.XXXXXX")
+        yazi $argv --cwd-file="$tmp"
+        if set cwd (command cat -- "$tmp"); and [ -n "$cwd" ]; and [ "$cwd" != "$PWD" ]
+          builtin cd -- "$cwd"
+        end
+        rm -f -- "$tmp"
+      '';
+    }
+    // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
       gpgimport = ''
         ${pkgs.gnupg}/bin/gpg --card-status; or return 1
         set -l decrypted (${pkgs.gnupg}/bin/gpg -d ~/.config/nix-darwin/keys/gpg_subkeys.gpg | string collect)
@@ -70,19 +81,7 @@
         rm -f ~/.gnupg/private-keys-v1.d/*.key
         printf '%s\n' "$decrypted" | ${pkgs.gnupg}/bin/gpg --import
         printf '%s\n' "$decrypted" | ${pkgs.sequoia-sq}/bin/sq key import
-        if not grep -qxF "0CD70746D39E7EB768809F7FC52156029E11FD1A" ~/.gnupg/sshcontrol 2>/dev/null
-          echo "0CD70746D39E7EB768809F7FC52156029E11FD1A" >> ~/.gnupg/sshcontrol
-        end
         ${pkgs.gnupg}/bin/gpg-connect-agent reloadagent /bye
-      '';
-
-      y = ''
-        set tmp (mktemp -t "yazi-cwd.XXXXXX")
-        yazi $argv --cwd-file="$tmp"
-        if set cwd (command cat -- "$tmp"); and [ -n "$cwd" ]; and [ "$cwd" != "$PWD" ]
-          builtin cd -- "$cwd"
-        end
-        rm -f -- "$tmp"
       '';
     };
 

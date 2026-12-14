@@ -1,7 +1,7 @@
 {
   pkgs,
   lib,
-  options,
+  config,
   ...
 }:
 {
@@ -9,29 +9,28 @@
     enable = true;
     package = pkgs.openssh;
     enableDefaultConfig = false;
-  }
-  // (
-    if options.programs.ssh ? settings then
-      {
-        settings = {
-          "*" = {
-            ControlMaster = "auto";
-            ControlPath = "~/.ssh/sockets/%C";
-            ControlPersist = "10m";
-          };
-        };
-      }
-    else
-      {
-        matchBlocks = {
-          "*" = {
-            controlMaster = "auto";
-            controlPath = "~/.ssh/sockets/%C";
-            controlPersist = "10m";
-          };
-        };
-      }
-  );
+    settings = {
+      "*" = {
+        AddKeysToAgent = "no";
+        ControlMaster = "auto";
+        ControlPath = "~/.ssh/sockets/%C";
+        ControlPersist = "10m";
+        ServerAliveInterval = 60;
+        ServerAliveCountMax = 3;
+      };
+    }
+    // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+      # 从 macOS 连接 NixOS 时自动转发 SSH Agent 与受限 GPG extra socket，Linux 端无需保存任何软件私钥
+      "nixos" = {
+        HostName = "10.0.0.93";
+        User = "guangzong";
+        ForwardAgent = true;
+        RemoteForward = [
+          "/run/user/1000/gnupg/S.gpg-agent ${config.home.homeDirectory}/.gnupg/S.gpg-agent.extra"
+        ];
+      };
+    };
+  };
 
   # Ensure ~/.ssh and ~/.ssh/sockets exist with strict permissions for ControlPath
   home.activation.ensureSshSocketsDir = lib.hm.dag.entryAfter [ "writeBoundary" ] ''

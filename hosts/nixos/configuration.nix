@@ -136,6 +136,10 @@
       "wheel"
     ];
     shell = pkgs.fish;
+    # 声明式管理允许 SSH 登录的公钥 (对应 GPG 认证子密钥 0x1E62D0BD)
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILhfVr5P2p/Iezng+OVxbk78va1UQ4jO0loybQWZnC6P openpgp:0x1E62D0BD"
+    ];
   };
 
   # Allow unfree packages
@@ -161,13 +165,20 @@
   # Tailscale VPN daemon
   services.tailscale.enable = true;
 
-  # OpenSSH daemon (key-based authentication only)
+  # 预先创建 GnuPG 运行目录，便于 Mac SSH 登录后直接 RemoteForward S.gpg-agent（不主动拉起本地 gpg-agent）
+  systemd.user.tmpfiles.rules = [
+    "d %t/gnupg 0700 - - -"
+  ];
+
+  # OpenSSH daemon (key-based authentication only, support forwarded GPG/SSH sockets)
   services.openssh = {
     enable = true;
     openFirewall = true;
     settings = {
       PermitRootLogin = "no";
       PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      StreamLocalBindUnlink = true;
     };
   };
 

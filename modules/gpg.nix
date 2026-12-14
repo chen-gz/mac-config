@@ -44,6 +44,11 @@ in
       allow-preset-passphrase
       no-grab
     '';
+
+    # GPG 认证子密钥 (Authentication Subkey, 0xD1BD7FEB1E62D0BD) 的 Keygrip（仅作 SSH 身份索引，不含私钥）
+    ".gnupg/sshcontrol".text = ''
+      0CD70746D39E7EB768809F7FC52156029E11FD1A
+    '';
   }
   // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
     ".gnupg/scdaemon.conf".text = ''
