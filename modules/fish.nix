@@ -29,7 +29,6 @@
       du = "dust";
       hexdump = "hexyl";
       gpgcard = "${pkgs.gnupg}/bin/gpg --card-status";
-      gpgrestart = "if test -z \"$SSH_CONNECTION\"; gpg-connect-agent reloadagent /bye; else; echo 'Skipping local gpg-agent reload inside forwarded SSH session'; end";
       dcgen = "devenv eval devcontainer.settings | jq '\"devcontainer.settings\"' > .devcontainer.json";
     }
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
@@ -61,6 +60,14 @@
     };
 
     functions = {
+      gpgrestart = ''
+        if test -z "$SSH_CONNECTION"
+          ${pkgs.gnupg}/bin/gpg-connect-agent reloadagent /bye
+        else
+          echo "Skipping local gpg-agent reload inside forwarded SSH session"
+        end
+      '';
+
       y = ''
         set tmp (mktemp -t "yazi-cwd.XXXXXX")
         yazi $argv --cwd-file="$tmp"
