@@ -1,6 +1,6 @@
 { lib, pkgs, ... }:
 let
-  # macOS 上包装 pinentry-mac：仅在未发生错误、非修改 PIN/PUK 且明确匹配本机 YubiKey (22678265) 时，
+  # macOS 上包装 pinentry-mac：仅在未发生错误、非修改 PIN/PUK 且明确匹配已配置的 YubiKey (Air: 22678265 / Mini: 23541421) 时，
   # 尝试从 macOS 登录钥匙串读取 PIN；其余场景或出错重试时立即回退到 pinentry-mac 图形弹窗。
   darwinPinentry = pkgs.writeScriptBin "pinentry-yubikey" ''
     #!${pkgs.python3}/bin/python3
@@ -11,7 +11,7 @@ let
 
     FALLBACK = "${pkgs.pinentry_mac}/bin/pinentry-mac"
     SERVICE = "yubikey-openpgp-pin"
-    SERIAL = "22678265"
+    SERIALS = ("22678265", "23541421")
 
 
     def send(line: str) -> None:
@@ -27,7 +27,7 @@ let
         return re.sub(r"%([0-9A-Fa-f]{2})", lambda m: chr(int(m.group(1), 16)), val)
 
 
-    def read_keychain_pin() -> str | None:
+    def read_keychain_pin(serial: str) -> str | None:
         try:
             res = subprocess.run(
                 [
@@ -36,7 +36,7 @@ let
                     "-s",
                     SERVICE,
                     "-a",
-                    SERIAL,
+                    serial,
                     "-w",
                 ],
                 capture_output=True,
@@ -52,19 +52,30 @@ let
         return pin if pin else None
 
 
-    def should_autofill(desc: str, has_error: bool, has_repeat: bool) -> bool:
+    def matched_serials(desc: str, has_error: bool, has_repeat: bool) -> list[str]:
         if has_error or has_repeat:
-            return False
+            return []
         plain = assuan_unescape(desc)
         lower = plain.lower()
         if any(bad in lower for bad in ("puk", "new pin", "reset code", "passphrase")):
-            return False
+            return []
         norm = plain.replace(" ", "").replace("_", "")
-        if SERIAL in norm:
-            return True
+        for serial in SERIALS:
+            if serial in norm:
+                return [serial]
         if re.search(r"(?:number|serial)\s*:", lower):
-            return False
-        return "pin" in lower
+            return []
+        if "pin" in lower:
+            return list(SERIALS)
+        return []
+
+
+    def find_pin(desc: str, has_error: bool, has_repeat: bool) -> str | None:
+        for serial in matched_serials(desc, has_error, has_repeat):
+            pin = read_keychain_pin(serial)
+            if pin is not None:
+                return pin
+        return None
 
 
     def relay_response(proc: subprocess.Popen) -> str:
@@ -173,7 +184,7 @@ let
                     has_repeat = True
                 send("OK")
             elif cmd == "GETPIN":
-                pin = read_keychain_pin() if should_autofill(desc, has_error, has_repeat) else None
+                pin = find_pin(desc, has_error, has_repeat)
                 if pin is not None:
                     send("D " + assuan_escape(pin))
                     send("OK")

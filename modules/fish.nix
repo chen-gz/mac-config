@@ -55,10 +55,6 @@
 
       # Unified Full Backup (Media Stack + GitHub)
       backup-all = "~/.config/nix-darwin/zig-out/bin/backup all";
-
-      # 将当前 YubiKey (22678265) 的 OpenPGP PIN 交互式写入/清除 macOS 登录钥匙串
-      yubikey-pin-save = "/usr/bin/security add-generic-password -U -s yubikey-openpgp-pin -a 22678265 -w";
-      yubikey-pin-clear = "/usr/bin/security delete-generic-password -s yubikey-openpgp-pin -a 22678265";
     };
 
     functions = {
@@ -89,6 +85,32 @@
         rm -f ~/.gnupg/private-keys-v1.d/*.key
         ${pkgs.gnupg}/bin/gpg --card-status
         ${pkgs.gnupg}/bin/gpg-connect-agent reloadagent /bye
+      '';
+
+      _yubikey_serial = ''
+        if set -q argv[1]
+          echo $argv[1]
+          return 0
+        end
+        set -l serial (${pkgs.gnupg}/bin/gpg --card-status 2>/dev/null | awk '/Serial number/ {print $NF; exit}')
+        if test -z "$serial"
+          echo "No YubiKey detected (pass serial manually, e.g. 22678265 or 23541421)" >&2
+          return 1
+        end
+        echo $serial
+      '';
+
+      # 将当前已连接（或指定序列号）的 YubiKey OpenPGP PIN 交互式写入 macOS 登录钥匙串
+      yubikey-pin-save = ''
+        set -l serial (_yubikey_serial $argv); or return 1
+        echo "Saving OpenPGP PIN for YubiKey $serial to macOS Login Keychain..."
+        /usr/bin/security add-generic-password -U -s yubikey-openpgp-pin -a "$serial" -w
+      '';
+
+      # 从 macOS 登录钥匙串删除当前已连接（或指定序列号）的 YubiKey PIN
+      yubikey-pin-clear = ''
+        set -l serial (_yubikey_serial $argv); or return 1
+        /usr/bin/security delete-generic-password -s yubikey-openpgp-pin -a "$serial"
       '';
     };
 
