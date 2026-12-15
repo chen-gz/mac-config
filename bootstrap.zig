@@ -154,15 +154,16 @@ fn ensureGithubTokenEnv(io: Io, allocator: std.mem.Allocator, target_dir: []cons
 
 
 fn getTargetDir(io: Io, allocator: std.mem.Allocator, environ_map: *process.Environ.Map) ![]const u8 {
-    // 1. Check if we are running from a directory with flake.nix
+    // 1. Check if we are running from a directory with flake.nix (ignore EPERM/ENOENT cwd errors)
     var buf: [posix.PATH_MAX]u8 = undefined;
-    const n = try std.process.currentPath(io, &buf);
-    const cwd = buf[0..n];
-    const flake_path = try std.fs.path.join(allocator, &.{ cwd, "flake.nix" });
-    defer allocator.free(flake_path);
-    
-    if (std.Io.Dir.accessAbsolute(io, flake_path, .{})) |_| {
-        return try allocator.dupe(u8, cwd);
+    if (std.process.currentPath(io, &buf)) |n| {
+        const cwd = buf[0..n];
+        const flake_path = try std.fs.path.join(allocator, &.{ cwd, "flake.nix" });
+        defer allocator.free(flake_path);
+
+        if (std.Io.Dir.accessAbsolute(io, flake_path, .{})) |_| {
+            return try allocator.dupe(u8, cwd);
+        } else |_| {}
     } else |_| {}
 
     // 2. Fallback to default target dir in HOME
