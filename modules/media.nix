@@ -143,14 +143,16 @@
 
   # 配置 launchd 用户代理，实现开机自启（登录时启动）
   launchd.user.agents = {
+    # Radarr 与 Sonarr 的 CheckHealthCommand 硬编码每 6 小时检查一次根目录空间，会唤醒 /Volumes/extdisk；
+    # 改为默认停止，按需通过 radarr-start / sonarr-start 启动、radarr-stop / sonarr-stop 停止。
     radarr = {
       serviceConfig = {
         ProgramArguments = [
           "/Applications/Radarr.app/Contents/MacOS/Radarr"
           "-nobrowser"
         ];
-        KeepAlive = true;
-        RunAtLoad = true;
+        KeepAlive = false;
+        RunAtLoad = false;
         ProcessType = "Background";
         StandardOutPath = "/tmp/radarr.out.log";
         StandardErrorPath = "/tmp/radarr.err.log";
@@ -162,8 +164,8 @@
           "/Applications/Sonarr.app/Contents/MacOS/Sonarr"
           "-nobrowser"
         ];
-        KeepAlive = true;
-        RunAtLoad = true;
+        KeepAlive = false;
+        RunAtLoad = false;
         ProcessType = "Background";
         StandardOutPath = "/tmp/sonarr.out.log";
         StandardErrorPath = "/tmp/sonarr.err.log";

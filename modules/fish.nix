@@ -31,9 +31,10 @@
     }
     // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
       # Media Stack Services Control (macOS LaunchAgents)
-      radarr-start = "launchctl bootstrap gui/(id -u) ~/Library/LaunchAgents/org.nixos.radarr.plist";
+      # Radarr / Sonarr 默认不随开机启动 (RunAtLoad = false)，兼容“已加载未运行”与“已 bootout 卸载”两种状态
+      radarr-start = "launchctl print gui/(id -u)/org.nixos.radarr >/dev/null 2>&1; or launchctl bootstrap gui/(id -u) ~/Library/LaunchAgents/org.nixos.radarr.plist; and launchctl kickstart gui/(id -u)/org.nixos.radarr";
       radarr-stop = "launchctl bootout gui/(id -u) ~/Library/LaunchAgents/org.nixos.radarr.plist";
-      sonarr-start = "launchctl bootstrap gui/(id -u) ~/Library/LaunchAgents/org.nixos.sonarr.plist";
+      sonarr-start = "launchctl print gui/(id -u)/org.nixos.sonarr >/dev/null 2>&1; or launchctl bootstrap gui/(id -u) ~/Library/LaunchAgents/org.nixos.sonarr.plist; and launchctl kickstart gui/(id -u)/org.nixos.sonarr";
       sonarr-stop = "launchctl bootout gui/(id -u) ~/Library/LaunchAgents/org.nixos.sonarr.plist";
       prowlarr-start = "launchctl bootstrap gui/(id -u) ~/Library/LaunchAgents/org.nixos.prowlarr.plist";
       prowlarr-stop = "launchctl bootout gui/(id -u) ~/Library/LaunchAgents/org.nixos.prowlarr.plist";

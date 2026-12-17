@@ -92,6 +92,12 @@
   清理缓存、清理日志、清理转码目录、优化数据库等不触碰外部大容量视频的任务，已统一收敛为 **每周日凌晨 03:00（`WeeklyTrigger, Sunday 03:00`）** 集中执行。
 
 ### 3.2. Radarr & Sonarr（电影与电视剧索引）
+* **默认运行策略（已改为按需启停）**：
+  * 在 [`modules/media.nix`](../modules/media.nix) 中将 `radarr` 与 `sonarr` 的 LaunchAgent 设为 **`RunAtLoad = false`、`KeepAlive = false`**，开机不再自动常驻后台，彻底避免硬编码的 `CheckHealthCommand`（每 6 小时）静默唤醒 `/Volumes/extdisk`。
+  * 按需启停命令（定义于 [`modules/fish.nix`](../modules/fish.nix)）：
+    * 启动：`radarr-start` / `sonarr-start`（同时兼容“已加载未运行”与“已卸载”两种状态）
+    * 停止：`radarr-stop` / `sonarr-stop`
+  * 注：`media-backup` 在两者未运行时会自动跳过 API 触发并沿用本地最近一次导出的 zip 归档；如需生成最新导出，请先启动服务后再执行 `media-backup`。
 * **Web 控制台**：
   * Radarr: `http://localhost:7878`
   * Sonarr: `http://localhost:8989`
@@ -99,29 +105,21 @@
   在 **Settings -> Media Management** 中必须保持如下配置：
   * **Rescan Series / Movie Folder after Analysis**: 设为 **`Never`**（分析视频流信息后不重新扫盘）。
   * **Change File Date**: 设为 **`None`**（不修改磁盘文件属性）。
-* **刷新与健康检查任务周期（SQLite 数据库维护）**：
-  * **健康检查与根目录空间巡检 (CheckHealthCommand)**：
-    默认每 6 小时（360 分钟）向 `/Volumes/extdisk` 根目录发起空间检测，会唤醒休眠中的机械硬盘。**已统一收敛为 7 天（10080 分钟）一次**：
+* **刷新与健康检查任务周期（实测限制与说明）**：
+  * > [!WARNING]
+    > 经 2026-12-18 实测确认：在 **Radarr v6.3.0.10514** 与 **Sonarr v4.0.19.2979** 中，`ScheduledTasks.Interval` 属于**代码硬编码默认值**，**每次启动时都会自动重置**，且运行时 `/api/v3/system/task` 读取内存中的默认值而非实时读取 SQLite：
+    > * `CheckHealthCommand`：固定 `360` 分钟（6 小时），重启后会覆盖 SQLite 中的 `10080`。
+    > * `RefreshMovieCommand`（Radarr）：固定 `1440` 分钟（24 小时）。
+    > * `RefreshSeriesCommand`（Sonarr）：固定 `720` 分钟（12 小时）。
+    > * 因此此前通过 `sqlite3 UPDATE` + `launchctl kickstart -k` 修改周期的做法**实际不会持久化生效**（重启即回退），仅运行时 `UPDATE` 也不会更新 API 内存调度表；目前两服务中真正持久生效的防扫盘设置是 `Config` 表中的 `rescanafterrefresh = Never`。
+  * 以下是历史尝试使用的 SQLite 修改命令（留存备查，注意重启后会被覆盖）：
     ```bash
+    # 注意：以下命令修改的值在执行 launchctl kickstart -k 重启后会被 Radarr/Sonarr 覆盖回默认值 (360/1440/720)
     sqlite3 "$HOME/Library/Application Support/Radarr/radarr.db" \
-      "UPDATE ScheduledTasks SET Interval = 10080 WHERE TypeName = 'NzbDrone.Core.HealthCheck.CheckHealthCommand';"
+      "UPDATE ScheduledTasks SET Interval = 10080 WHERE TypeName IN ('NzbDrone.Core.HealthCheck.CheckHealthCommand', 'NzbDrone.Core.Movies.Commands.RefreshMovieCommand');"
 
     sqlite3 "$HOME/.config/Sonarr/sonarr.db" \
-      "UPDATE ScheduledTasks SET Interval = 10080 WHERE TypeName = 'NzbDrone.Core.HealthCheck.CheckHealthCommand';"
-
-    launchctl kickstart -k gui/$(id -u)/org.nixos.radarr
-    launchctl kickstart -k gui/$(id -u)/org.nixos.sonarr
-    ```
-  * **全库文件刷新 (RefreshMovie / RefreshSeries)**：
-    默认每日执行一次（`RefreshMovieCommand` 为 1440 分钟，`RefreshSeriesCommand` 为 720 分钟）。如需进一步收敛为 7 天执行一次（10080 分钟）：
-    ```bash
-    # Radarr 改为 7 天刷新一次
-    sqlite3 "$HOME/Library/Application Support/Radarr/radarr.db" \
-      "UPDATE ScheduledTasks SET Interval = 10080 WHERE TypeName = 'NzbDrone.Core.Movies.Commands.RefreshMovieCommand';"
-
-    # Sonarr 改为 7 天刷新一次
-    sqlite3 "$HOME/.config/Sonarr/sonarr.db" \
-      "UPDATE ScheduledTasks SET Interval = 10080 WHERE TypeName = 'NzbDrone.Core.Tv.Commands.RefreshSeriesCommand';"
+      "UPDATE ScheduledTasks SET Interval = 10080 WHERE TypeName IN ('NzbDrone.Core.HealthCheck.CheckHealthCommand', 'NzbDrone.Core.Tv.Commands.RefreshSeriesCommand');"
     ```
 
 ### 3.3. Bazarr（字幕同步管理）
@@ -193,7 +191,8 @@ git clone /tmp/gists/<gist-id>.git <local-dir>
 * 持续巡检归档：[`logs/smartctl_report_20260922_1006.log`](../logs/smartctl_report_20260922_1006.log)
 * 周期巡检归档：[`logs/smartctl_report_20260924_1306.log`](../logs/smartctl_report_20260924_1306.log)
 * 阶段巡检归档：[`logs/smartctl_report_20260930_1300.log`](../logs/smartctl_report_20260930_1300.log)
-* 最新巡检归档：[`logs/smartctl_report_20261017_1051.log`](../logs/smartctl_report_20261017_1051.log)
+* 历史巡检归档：[`logs/smartctl_report_20261017_1051.log`](../logs/smartctl_report_20261017_1051.log)
+* 最新巡检归档：[`logs/smartctl_report_20261218_1043.log`](../logs/smartctl_report_20261218_1043.log)
 
 日常巡检重点关注以下 SMART 属性：
 
