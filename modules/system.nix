@@ -81,6 +81,7 @@
     ];
     finder.AppleShowAllExtensions = true;
     finder.ShowExternalHardDrivesOnDesktop = false;
+    finder.ShowPathbar = true;
     NSGlobalDomain.ApplePressAndHoldEnabled = false;
   };
 
