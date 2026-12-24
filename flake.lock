@@ -17,6 +17,157 @@
         "type": "github"
       }
     },
+    "carillon": {
+      "inputs": {
+        "fenix": "fenix",
+        "nixpkgs": "nixpkgs",
+        "pimalaya": "pimalaya"
+      },
+      "locked": {
+        "lastModified": 1795710577,
+        "narHash": "sha256-gYTJZunepbfEOgiMH5ovE95X19M2FIp6z3SBC7zDDcQ=",
+        "owner": "pimalaya",
+        "repo": "carillon",
+        "rev": "d6dcbfb0412c0138c6b258c8861b38f338b6e794",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pimalaya",
+        "ref": "v1.0.0",
+        "repo": "carillon",
+        "type": "github"
+      }
+    },
+    "fenix": {
+      "inputs": {
+        "nixpkgs": [
+          "carillon",
+          "nixpkgs"
+        ],
+        "rust-analyzer-src": "rust-analyzer-src"
+      },
+      "locked": {
+        "lastModified": 1793537868,
+        "narHash": "sha256-a6WgeC/aUP43oXL+NFDNfBMl7tokr20mUalQRnKT9n8=",
+        "owner": "nix-community",
+        "repo": "fenix",
+        "rev": "ba9210be006df88ed8c14562f97ad4b4ffb048a0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "ref": "monthly",
+        "repo": "fenix",
+        "type": "github"
+      }
+    },
+    "fenix_2": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_2",
+        "rust-analyzer-src": "rust-analyzer-src_2"
+      },
+      "locked": {
+        "lastModified": 1793537868,
+        "narHash": "sha256-a6WgeC/aUP43oXL+NFDNfBMl7tokr20mUalQRnKT9n8=",
+        "owner": "nix-community",
+        "repo": "fenix",
+        "rev": "ba9210be006df88ed8c14562f97ad4b4ffb048a0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "ref": "monthly",
+        "repo": "fenix",
+        "type": "github"
+      }
+    },
+    "fenix_3": {
+      "inputs": {
+        "nixpkgs": [
+          "himalaya-tui",
+          "nixpkgs"
+        ],
+        "rust-analyzer-src": "rust-analyzer-src_3"
+      },
+      "locked": {
+        "lastModified": 1793537868,
+        "narHash": "sha256-a6WgeC/aUP43oXL+NFDNfBMl7tokr20mUalQRnKT9n8=",
+        "owner": "nix-community",
+        "repo": "fenix",
+        "rev": "ba9210be006df88ed8c14562f97ad4b4ffb048a0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "ref": "monthly",
+        "repo": "fenix",
+        "type": "github"
+      }
+    },
+    "fenix_4": {
+      "inputs": {
+        "nixpkgs": [
+          "neverest",
+          "nixpkgs"
+        ],
+        "rust-analyzer-src": "rust-analyzer-src_4"
+      },
+      "locked": {
+        "lastModified": 1793537868,
+        "narHash": "sha256-a6WgeC/aUP43oXL+NFDNfBMl7tokr20mUalQRnKT9n8=",
+        "owner": "nix-community",
+        "repo": "fenix",
+        "rev": "ba9210be006df88ed8c14562f97ad4b4ffb048a0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "ref": "monthly",
+        "repo": "fenix",
+        "type": "github"
+      }
+    },
+    "himalaya": {
+      "inputs": {
+        "fenix": "fenix_2",
+        "nixpkgs": "nixpkgs_3",
+        "pimalaya": "pimalaya_2"
+      },
+      "locked": {
+        "lastModified": 1795710574,
+        "narHash": "sha256-cFWCnXgFFQ8ciyhGhJXRKaOvCRBDtuUMBjZSsgLAQio=",
+        "owner": "pimalaya",
+        "repo": "himalaya",
+        "rev": "24f28e0f0a98d646cc72f68680891e8e1aa5ff29",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pimalaya",
+        "ref": "v3.0.0",
+        "repo": "himalaya",
+        "type": "github"
+      }
+    },
+    "himalaya-tui": {
+      "inputs": {
+        "fenix": "fenix_3",
+        "nixpkgs": "nixpkgs_4",
+        "pimalaya": "pimalaya_3"
+      },
+      "locked": {
+        "lastModified": 1797877090,
+        "narHash": "sha256-klZSJ4Aza82LuYWegABH1GXjQLWIdAPjmQ1l0W52WLg=",
+        "owner": "pimalaya",
+        "repo": "himalaya-tui",
+        "rev": "b8318719fc38b8920411269c3d97494dd69faf4c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pimalaya",
+        "repo": "himalaya-tui",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -24,16 +175,37 @@
         ]
       },
       "locked": {
-        "lastModified": 1797947730,
-        "narHash": "sha256-k43TF/UcOVGea9bDjoanhevvhwjc2xe+JACCdN8cMys=",
+        "lastModified": 1798081427,
+        "narHash": "sha256-jG8yArUAT/y+3AZhlIkb5jQvKiLwk5zS7Osvq5U5FvY=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "2bceff1495c3d01fd16f646361c7916b4c1a577c",
+        "rev": "46141248e1f027240150fe3c140c25ec66523efa",
         "type": "github"
       },
       "original": {
         "owner": "nix-community",
         "repo": "home-manager",
+        "type": "github"
+      }
+    },
+    "neverest": {
+      "inputs": {
+        "fenix": "fenix_4",
+        "nixpkgs": "nixpkgs_5",
+        "pimalaya": "pimalaya_4"
+      },
+      "locked": {
+        "lastModified": 1795703651,
+        "narHash": "sha256-h5cISmgzlFOE7YfxVCMBpCZEdPbMZmkQlWCa0q2qHfA=",
+        "owner": "pimalaya",
+        "repo": "neverest",
+        "rev": "83115f3a1e07f74d51ae2a648d3873100e9a4e41",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pimalaya",
+        "ref": "v1.0.0",
+        "repo": "neverest",
         "type": "github"
       }
     },
@@ -44,11 +216,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797826184,
-        "narHash": "sha256-F3Q/AtsAfCZYh64tM68Z9QYr+jjX+nSj7g2GjlFd0eo=",
+        "lastModified": 1798087614,
+        "narHash": "sha256-8Wr9GxYa8qw1hUvZrAhEn4ajCYqEgOszpx+JADcBlWE=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "b5cf18e386c429d26c9e53d47b03da68cf2121a0",
+        "rev": "193967a6b7ee10901e53b71eb3a8570f7519bfed",
         "type": "github"
       },
       "original": {
@@ -77,16 +249,16 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1797493581,
-        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
+        "lastModified": 1793526781,
+        "narHash": "sha256-2Cxxgpz1+cRgKZJFi12/9LG3aIBN66f2RvFs34Oj/A0=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
+        "rev": "9bb52223f4f6a0cc606fd0852d8784f896c137d5",
         "type": "github"
       },
       "original": {
         "owner": "nixos",
-        "ref": "nixpkgs-unstable",
+        "ref": "nixos-26.05",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -107,13 +279,229 @@
         "type": "github"
       }
     },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1793341285,
+        "narHash": "sha256-Y1CiZ4SoBUjLQyQM/pY+rS2dXD3CHLPstF0lmOc73D4=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "1c89083e451e891152365b799595cf7790a43325",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_3": {
+      "locked": {
+        "lastModified": 1793526781,
+        "narHash": "sha256-2Cxxgpz1+cRgKZJFi12/9LG3aIBN66f2RvFs34Oj/A0=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "9bb52223f4f6a0cc606fd0852d8784f896c137d5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_4": {
+      "locked": {
+        "lastModified": 1793526781,
+        "narHash": "sha256-2Cxxgpz1+cRgKZJFi12/9LG3aIBN66f2RvFs34Oj/A0=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "9bb52223f4f6a0cc606fd0852d8784f896c137d5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_5": {
+      "locked": {
+        "lastModified": 1793526781,
+        "narHash": "sha256-2Cxxgpz1+cRgKZJFi12/9LG3aIBN66f2RvFs34Oj/A0=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "9bb52223f4f6a0cc606fd0852d8784f896c137d5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_6": {
+      "locked": {
+        "lastModified": 1797493581,
+        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "pimalaya": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795525067,
+        "narHash": "sha256-QnBsCRX7YN598AZujyoisXQkfJ0VMXCoRcHnu8y2E/Y=",
+        "owner": "pimalaya",
+        "repo": "nix",
+        "rev": "d5d70a942a1bed0d23fc4069725a3404191004fd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pimalaya",
+        "repo": "nix",
+        "type": "github"
+      }
+    },
+    "pimalaya_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795525067,
+        "narHash": "sha256-QnBsCRX7YN598AZujyoisXQkfJ0VMXCoRcHnu8y2E/Y=",
+        "owner": "pimalaya",
+        "repo": "nix",
+        "rev": "d5d70a942a1bed0d23fc4069725a3404191004fd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pimalaya",
+        "repo": "nix",
+        "type": "github"
+      }
+    },
+    "pimalaya_3": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795525067,
+        "narHash": "sha256-QnBsCRX7YN598AZujyoisXQkfJ0VMXCoRcHnu8y2E/Y=",
+        "owner": "pimalaya",
+        "repo": "nix",
+        "rev": "d5d70a942a1bed0d23fc4069725a3404191004fd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pimalaya",
+        "repo": "nix",
+        "type": "github"
+      }
+    },
+    "pimalaya_4": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795525067,
+        "narHash": "sha256-QnBsCRX7YN598AZujyoisXQkfJ0VMXCoRcHnu8y2E/Y=",
+        "owner": "pimalaya",
+        "repo": "nix",
+        "rev": "d5d70a942a1bed0d23fc4069725a3404191004fd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "pimalaya",
+        "repo": "nix",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
+        "carillon": "carillon",
+        "himalaya": "himalaya",
+        "himalaya-tui": "himalaya-tui",
         "home-manager": "home-manager",
+        "neverest": "neverest",
         "nix-darwin": "nix-darwin",
         "nix-homebrew": "nix-homebrew",
-        "nixpkgs": "nixpkgs",
+        "nixpkgs": "nixpkgs_6",
         "nixpkgs-nixos": "nixpkgs-nixos"
+      }
+    },
+    "rust-analyzer-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793356632,
+        "narHash": "sha256-sDRn+SFPNzi5QTa7o8iB2+6TQ6ZBhZ34dLO5I1hVYd4=",
+        "owner": "rust-lang",
+        "repo": "rust-analyzer",
+        "rev": "9e0d1ec24eb81de12160ecfa7f31c89735bda951",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rust-lang",
+        "ref": "nightly",
+        "repo": "rust-analyzer",
+        "type": "github"
+      }
+    },
+    "rust-analyzer-src_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793356632,
+        "narHash": "sha256-sDRn+SFPNzi5QTa7o8iB2+6TQ6ZBhZ34dLO5I1hVYd4=",
+        "owner": "rust-lang",
+        "repo": "rust-analyzer",
+        "rev": "9e0d1ec24eb81de12160ecfa7f31c89735bda951",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rust-lang",
+        "ref": "nightly",
+        "repo": "rust-analyzer",
+        "type": "github"
+      }
+    },
+    "rust-analyzer-src_3": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793356632,
+        "narHash": "sha256-sDRn+SFPNzi5QTa7o8iB2+6TQ6ZBhZ34dLO5I1hVYd4=",
+        "owner": "rust-lang",
+        "repo": "rust-analyzer",
+        "rev": "9e0d1ec24eb81de12160ecfa7f31c89735bda951",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rust-lang",
+        "ref": "nightly",
+        "repo": "rust-analyzer",
+        "type": "github"
+      }
+    },
+    "rust-analyzer-src_4": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793356632,
+        "narHash": "sha256-sDRn+SFPNzi5QTa7o8iB2+6TQ6ZBhZ34dLO5I1hVYd4=",
+        "owner": "rust-lang",
+        "repo": "rust-analyzer",
+        "rev": "9e0d1ec24eb81de12160ecfa7f31c89735bda951",
+        "type": "github"
+      },
+      "original": {
+        "owner": "rust-lang",
+        "ref": "nightly",
+        "repo": "rust-analyzer",
+        "type": "github"
       }
     }
   },

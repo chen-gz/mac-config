@@ -9,6 +9,10 @@
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
+    neverest.url = "github:pimalaya/neverest/v1.0.0";
+    himalaya.url = "github:pimalaya/himalaya/v3.0.0";
+    himalaya-tui.url = "github:pimalaya/himalaya-tui";
+    carillon.url = "github:pimalaya/carillon/v1.0.0";
   };
 
   outputs =

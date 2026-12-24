@@ -7,6 +7,7 @@
     ./gpg.nix
     ./helix.nix
     ./jujutsu.nix
+    ./mail.nix
     ./ssh.nix
     ./tmux.nix
     ./tools.nix
