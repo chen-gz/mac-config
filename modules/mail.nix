@@ -189,6 +189,9 @@ in
     # macOS LaunchAgent：登录桌面后在后台常驻运行 carillon watch（此时登录钥匙串已解锁）
     launchd.agents.carillon = {
       enable = true;
+      restartTriggers = [
+        config.xdg.configFile."carillon/config.toml".source
+      ];
       config = {
         ProgramArguments = [
           "${carillonRaw}/bin/carillon"
