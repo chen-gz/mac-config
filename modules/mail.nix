@@ -64,14 +64,13 @@ let
     ${neverestRaw}/bin/neverest -c "$HOME/.config/neverest/pull.toml" \
       sync -a "$account" -m INBOX --bodies listed --download-order newest || rc=$?
     # pull.toml disables IMAP writes and overwrites capabilities in pimdir.db;
-    # restore full capabilities offline via --queue-only with config.toml.
-    if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then
-      ${neverestRaw}/bin/neverest -c "$HOME/.config/neverest/config.toml" \
-        sync --queue-only -a "$account" || {
-        qrc=$?
-        [ "$rc" -eq 0 ] && rc=$qrc
-      }
-    fi
+    # always restore full capabilities offline via --queue-only with config.toml
+    # (even on rc=3/4, in case capabilities were updated before stopping).
+    ${neverestRaw}/bin/neverest -c "$HOME/.config/neverest/config.toml" \
+      sync --queue-only -a "$account" || {
+      qrc=$?
+      [ "$rc" -eq 0 ] && rc=$qrc
+    }
     exit "$rc"
   '';
 
