@@ -57,9 +57,25 @@ let
     '';
   };
 
-  pullSyncCmd =
-    account:
-    "${neverestRaw}/bin/neverest -c \"$HOME/.config/neverest/pull.toml\" sync -a ${account} -m INBOX --bodies listed --download-order newest";
+  pullSyncScript = pkgs.writeShellScript "carillon-pull-sync" ''
+    set -u
+    account="$1"
+    rc=0
+    ${neverestRaw}/bin/neverest -c "$HOME/.config/neverest/pull.toml" \
+      sync -a "$account" -m INBOX --bodies listed --download-order newest || rc=$?
+    # pull.toml disables IMAP writes and overwrites capabilities in pimdir.db;
+    # restore full capabilities offline via --queue-only with config.toml.
+    if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then
+      ${neverestRaw}/bin/neverest -c "$HOME/.config/neverest/config.toml" \
+        sync --queue-only -a "$account" || {
+        qrc=$?
+        [ "$rc" -eq 0 ] && rc=$qrc
+      }
+    fi
+    exit "$rc"
+  '';
+
+  pullSyncCmd = account: "${pullSyncScript} ${account}";
 
   # himalaya-tui 目前依赖 io-pimdir 0.18.1，而 neverest v1.0.0 / himalaya v3.0.0 使用 io-pimdir 1.0.0。
   # 在上游 himalaya-tui 升级到 io-pimdir 1.0.0 之前，默认让 TUI 使用独立配置直连 IMAP/SMTP，
